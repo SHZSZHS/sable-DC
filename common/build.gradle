@@ -68,3 +68,7 @@ dependencies {
     //source: https://github.com/Fuzss/forgeconfigapiport
     implementation "fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forgeconfigapiport_version}"
 }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ["-Xlint:-removal"]
+}

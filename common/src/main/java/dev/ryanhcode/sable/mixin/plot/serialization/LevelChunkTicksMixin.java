@@ -25,7 +25,21 @@ public class LevelChunkTicksMixin<T> implements LevelChunkTicksExtension<T> {
     @SuppressWarnings("unchecked")
     @Override
     public void sable$copy(final LevelChunkTicks<T> ticks) {
-        this.pendingTicks = ((LevelChunkTicksMixin<T>) (Object) ticks).pendingTicks;
+        final LevelChunkTicksMixin<T> source = (LevelChunkTicksMixin<T>) (Object) ticks;
+        this.pendingTicks = source.pendingTicks;
+
+        if (this.pendingTicks == null) {
+            return;
+        }
+
+        if (this.ticksPerPosition == null) {
+            // Chunk tick scheduler replacements (radium/lithium style optimisations) can leave the per-position set
+            // unallocated on an empty scheduler and allocate it on first use. Writing into it directly here threw a
+            // NullPointerException while a plot chunk was being loaded. The pending ticks below are still handed to
+            // the chunk, so they get registered when the scheduler drains them.
+            return;
+        }
+
         for (final SavedTick<T> savedTick : this.pendingTicks) {
             this.ticksPerPosition.add(ScheduledTick.probe(savedTick.type(), savedTick.pos()));
         }

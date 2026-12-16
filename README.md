@@ -1,3 +1,21 @@
+## The Simulated Project for 1.20.1 Forge
+
+This repository contains an unofficial 1.20.1 Forge adaptation of
+[Sable](https://github.com/ryanhcode/sable).
+
+This port not affiliated with or endorsed by the upstream team.
+
+This port has only been partially tested in [DeceasedCraft](https://www.curseforge.com/minecraft/modpacks/deceasedcraft) under 1.20.1 Forge 47.4.10; other modpacks are untested. The game may crash at any time or corrupt saved worlds, so use it with caution and back up your worlds.
+
+Requirements: 
+
+- Minecraft 1.20.1
+- Forge 47.4.0
+- Veil 1.0.0.296
+- Java 17
+The download links below are for the upstream 1.21.1 release, not this port.
+## Upstream README
+
 <p align="center"><img src="./.idea/icon.png" alt="Logo" width="200"></p>
 <h1 align="center">Sable<br>
 <div align="center">

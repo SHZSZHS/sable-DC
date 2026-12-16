@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
-import dev.ryanhcode.sable.Sable;
+import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.mixinterface.block_properties.BlockStateExtension;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -25,16 +25,21 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.slf4j.Logger;
 
 public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceReloadListener {
+    private static final Logger LOGGER = LogUtils.getLogger();
     public static final String NAME = "physics_block_properties";
-    public static final ResourceLocation ID = Sable.sablePath(NAME);
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("sable", NAME);
 
     protected static final Gson GSON = new Gson();
     public static final PhysicsBlockPropertiesDefinitionLoader INSTANCE = new PhysicsBlockPropertiesDefinitionLoader();
     private final ObjectList<PhysicsBlockPropertiesDefinition> definitions = new ObjectArrayList<>();
+    private final Set<ResourceLocation> definitionIds = new LinkedHashSet<>();
 
     private PhysicsBlockPropertiesDefinitionLoader() {
         super(GSON, NAME);
@@ -48,6 +53,7 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
     @Override
     protected void apply(final Map<ResourceLocation, JsonElement> map, final ResourceManager resourceManager, final ProfilerFiller profilerFiller) {
         this.definitions.clear();
+        this.definitionIds.clear();
 
         for (final Map.Entry<ResourceLocation, JsonElement> entry : map.entrySet()) {
             final ResourceLocation file = entry.getKey();
@@ -58,10 +64,11 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
             decoded.result().ifPresent(pair -> {
                 final PhysicsBlockPropertiesDefinition definition = pair.getFirst();
                 this.definitions.add(definition);
+                this.definitionIds.add(file);
             });
 
             decoded.error().ifPresent(error -> {
-                Sable.LOGGER.error("Error while loading physics block properties entry: {}", error);
+                LOGGER.error("Error while loading physics block properties entry: {}", error);
             });
         }
 
@@ -90,15 +97,21 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
                     blocks.add(block);
                 }
             } else {
-                Sable.LOGGER.error("Failed to apply tag physics properties. Unknown tag: {}", selector.id());
+                if (isBundledSelector(selector.id())) {
+                    LOGGER.error("Failed to apply tag physics properties. Unknown tag: {}", selector.id());
+                } else {
+                    LOGGER.debug("Skipping physics properties of an absent optional mod tag: {}", selector.id());
+                }
             }
         } else {
             if (BuiltInRegistries.BLOCK.containsKey(selector.id())) {
                 // The selector is not a tag, let's just get the block
                 final Block block = BuiltInRegistries.BLOCK.get(selector.id());
                 blocks.add(block);
+            } else if (isBundledSelector(selector.id())) {
+                LOGGER.error("Failed to apply tag physics properties. Unknown block: {}", selector.id());
             } else {
-                Sable.LOGGER.error("Failed to apply tag physics properties. Unknown block: {}", selector.id());
+                LOGGER.debug("Skipping physics properties of an absent optional mod block: {}", selector.id());
             }
         }
 
@@ -108,6 +121,14 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
                 ((BlockStateExtension) state).sable$loadProperties(stateDefinition, definition);
             }
         }
+    }
+
+    /**
+     * @return whether the selector belongs to a namespace Sable always ships (and therefore should be present)
+     */
+    private static boolean isBundledSelector(final net.minecraft.resources.ResourceLocation id) {
+        final String namespace = id.getNamespace();
+        return namespace.equals("minecraft") || namespace.equals("sable");
     }
 
     /**
@@ -121,5 +142,9 @@ public class PhysicsBlockPropertiesDefinitionLoader extends SimpleJsonResourceRe
 
     public Collection<PhysicsBlockPropertiesDefinition> getDefinitions() {
         return this.definitions;
+    }
+
+    public Set<ResourceLocation> getDefinitionIds() {
+        return Set.copyOf(this.definitionIds);
     }
 }

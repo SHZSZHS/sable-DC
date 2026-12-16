@@ -1,8 +1,7 @@
 package dev.ryanhcode.sable.mixin.sublevel_sounds;
 
-import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.sound.MovingSoundInstanceDelegate;
+import dev.ryanhcode.sable.sound.SoundDiagnostics;
 import dev.ryanhcode.sable.sound.SoundInstanceDelegated;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.client.Minecraft;
@@ -31,7 +30,8 @@ public class SoundEngineMixin {
             return instance;
         }
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(level, instance.getX(), instance.getZ());
+        final SubLevel subLevel = SoundDiagnostics.resolve(level, instance);
+
         if (subLevel != null) {
             return new MovingSoundInstanceDelegate(instance, subLevel);
         }

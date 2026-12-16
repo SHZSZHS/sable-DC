@@ -1,7 +1,6 @@
 package dev.ryanhcode.sable.mixin.sublevel_sounds;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
@@ -10,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Makes sound distance checks take into account sublevels
+ * Makes the sound distance check in {@code ClientLevel#playSound} aware of sub-levels, so sounds that were
+ * played in world space near a sub-level get a correct distance and distance delay.
  */
 @Mixin(ClientLevel.class)
 public class ClientLevelMixin {

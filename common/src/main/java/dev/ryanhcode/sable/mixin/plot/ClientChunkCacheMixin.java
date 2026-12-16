@@ -11,7 +11,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -115,7 +115,7 @@ public abstract class ClientChunkCacheMixin implements DebugChunkProviderAttachm
             LevelChunk levelChunk = container.getChunk(chunkPos);
             if (!isValidChunk(levelChunk, x, z)) {
                 if (levelChunk != null) {
-                    SableChunkEventPlatform.INSTANCE.unloadClientChunk(levelChunk);
+                    SableChunkEventPlatform.INSTANCE.onOldChunkInvalid(levelChunk);
                     this.level.unload(levelChunk);
                 }
                 levelChunk = new LevelChunk(this.level, chunkPos);

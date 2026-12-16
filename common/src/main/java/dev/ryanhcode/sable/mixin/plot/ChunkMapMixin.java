@@ -1,9 +1,9 @@
 package dev.ryanhcode.sable.mixin.plot;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.server.level.ChunkHolder;
@@ -50,26 +50,12 @@ public class ChunkMapMixin {
     }
 
     /**
-     * Instead of only letting the server stop when the updating chunk map is empty, we stop when it is empty of **plot chunks**, because plot chunks do not unload through vanilla means.
-     * TODO: Remove when plot chunks are unloaded with their plots
+     * Plot chunks never unload through vanilla means, so the server would otherwise refuse to stop
+     * while a single plot chunk sits in the updating chunk map.
      */
-    @Redirect(method = "hasWork", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;isEmpty()Z", ordinal = 1, remap = false))
+    @Redirect(method = "hasWork", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;isEmpty()Z", ordinal = 0, remap = false))
     private boolean sable$hasWork(final Long2ObjectLinkedOpenHashMap<ChunkHolder> updatingChunkMap) {
         return !updatingChunkMap.values().stream().anyMatch(chunkHolder -> !(chunkHolder instanceof PlotChunkHolder));
-    }
-
-    @ModifyReturnValue(method = "isChunkTracked", at = @At(value = "RETURN"))
-    private boolean sable$isChunkTracked(boolean original, final ServerPlayer serverPlayer, final int x, final int z) {
-        final SubLevelContainer container = SubLevelContainer.getContainer(this.level);
-        assert container != null;
-
-        final LevelPlot plot = container.getPlot(new ChunkPos(x, z));
-        if (plot != null) {
-            final ServerSubLevel subLevel = (ServerSubLevel) plot.getSubLevel();
-            return subLevel.getTrackingPlayers().contains(serverPlayer.getGameProfile().getId());
-        }
-
-        return original;
     }
 
     @Inject(method = "anyPlayerCloseEnoughForSpawning", at = @At("HEAD"), cancellable = true)
@@ -87,3 +73,4 @@ public class ChunkMapMixin {
     }
 
 }
+

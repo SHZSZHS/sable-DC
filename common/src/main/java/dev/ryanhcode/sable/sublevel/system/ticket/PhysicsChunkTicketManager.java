@@ -25,9 +25,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 import java.util.Collection;
@@ -86,7 +87,7 @@ public class PhysicsChunkTicketManager {
 
         final LongOpenHashSet unloadedChunks = new LongOpenHashSet();
 
-        final boolean cannotUnloadPlayerInhabited = SableConfig.SUB_LEVELS_WITH_PLAYERS_CANNOT_UNLOAD.getAsBoolean();
+        final boolean cannotUnloadPlayerInhabited = SableConfig.SUB_LEVELS_WITH_PLAYERS_CANNOT_UNLOAD.get();
 
         final BoundingBox3d b = new BoundingBox3d();
         final BoundingBox3d b2 = new BoundingBox3d();
@@ -204,7 +205,7 @@ public class PhysicsChunkTicketManager {
                         if (index >= 0 && index < level.getSectionsCount()) {
                             final PhysicsChunkTicket ticket = this.addTicket(level, pipeline, sectionPos, x, y, z, index, gameTime);
 
-                            if (SubLevelPhysicsSystem.USE_TICKETS_FOR_QUERIES) {
+                            if (ticket != null && SubLevelPhysicsSystem.USE_TICKETS_FOR_QUERIES) {
                                 ticket.residentSubLevels().add(subLevel);
                             }
                         }
@@ -224,6 +225,17 @@ public class PhysicsChunkTicketManager {
                               final long chunkLong,
                               final int x,
                               final int z) {
+        // Sable plot chunks are virtual chunks owned by the sub-level container: they are never
+        // part of the vanilla chunk pipeline. Ticketing them (or force-loading them) hands plot
+        // coordinates to the regular world generator, and chunk-pipeline mods (FastChunkGen &
+        // friends) then generate real terrain there, which blocks the server thread forever on a
+        // chunk that can never finish loading.
+        final ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+
+        if (container != null && container.inBounds(x, z)) {
+            return;
+        }
+
         ObjectArraySet<InhabitedChunkTicket> set = this.forcedInhabitedChunks.get(chunkLong);
 
         if (set == null) {
@@ -236,8 +248,9 @@ public class PhysicsChunkTicketManager {
         if (set.add(newSableTicket)) {
             distanceManager.addTicket(chunkLong, newChunkTicket);
             distanceManager.tickingTicketsTracker.addTicket(chunkLong, newChunkTicket);
-
-            level.getChunk(x, z, ChunkStatus.FULL, true);
+            // Never force-load the chunk synchronously here: the ticket above loads it off-thread,
+            // and a synchronous getChunk() on the server thread is exactly what deadlocks when the
+            // chunk pipeline cannot complete the request.
         } else {
             boolean any = false;
 
@@ -309,17 +322,28 @@ public class PhysicsChunkTicketManager {
         }
     }
 
-    private @NotNull PhysicsChunkTicket addTicket(final Level level,
-                                                  final PhysicsPipeline pipeline,
-                                                  final SectionPos sectionPos,
-                                                  final int x,
-                                                  final int y,
-                                                  final int z,
-                                                  final int index,
-                                                  final long gameTime) {
+    private @Nullable PhysicsChunkTicket addTicket(final Level level,
+                                                   final PhysicsPipeline pipeline,
+                                                   final SectionPos sectionPos,
+                                                   final int x,
+                                                   final int y,
+                                                   final int z,
+                                                   final int index,
+                                                   final long gameTime) {
         PhysicsChunkTicket existingTicket = this.physicsChunks.get(sectionPos);
         if (existingTicket == null) {
-            final LevelChunk chunk = level.getChunk(x, z);
+            // Non-blocking lookup only. A synchronous level.getChunk(x, z) here parks the server
+            // thread until the chunk future completes (BlockableEventLoop.managedBlock), and when
+            // the chunk pipeline has been rewritten or the chunk can never finish generating, that
+            // future never completes and the whole server hangs. If the chunk is not in memory yet,
+            // the caller just retries on a later tick.
+            final LevelChunk chunk = level instanceof ServerLevel serverLevel
+                    ? serverLevel.getChunkSource().getChunkNow(x, z)
+                    : level.getChunk(x, z);
+
+            if (chunk == null) {
+                return null;
+            }
 
             pipeline.handleChunkSectionAddition(chunk.getSection(index), x, y, z, false);
 

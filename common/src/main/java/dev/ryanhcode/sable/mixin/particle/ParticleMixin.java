@@ -3,6 +3,7 @@ package dev.ryanhcode.sable.mixin.particle;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.math.OrientedBoundingBox3d;
 import dev.ryanhcode.sable.api.particle.ParticleSubLevelKickable;
 import dev.ryanhcode.sable.companion.math.*;
@@ -105,6 +106,23 @@ public abstract class ParticleMixin implements ParticleExtension {
 
     @Shadow
     public abstract void tick();
+
+    @Override
+    public Vec3 sable$getPosition() {
+        return new Vec3(this.x, this.y, this.z);
+    }
+
+    @Override
+    public Vec3 sable$getVelocity() {
+        return new Vec3(this.xd, this.yd, this.zd);
+    }
+
+    @Override
+    public void sable$setVelocity(final Vec3 velocity) {
+        this.xd = velocity.x;
+        this.yd = velocity.y;
+        this.zd = velocity.z;
+    }
 
     //#region stupid vanilla velocity
     @ModifyConstant(method = "Lnet/minecraft/client/particle/Particle;<init>(Lnet/minecraft/client/multiplayer/ClientLevel;DDDDDD)V", constant = @Constant(ordinal = 13))
@@ -250,7 +268,7 @@ public abstract class ParticleMixin implements ParticleExtension {
                         JOMLConversion.toMojang(localRayEnd),
                         ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,
-                        CollisionContext.empty());
+                        null);
                 ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
                 final BlockHitResult result = this.level.clip(clipContext);
 
@@ -276,7 +294,7 @@ public abstract class ParticleMixin implements ParticleExtension {
                         JOMLConversion.toMojang(localRayEnd),
                         ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,
-                        CollisionContext.empty());
+                        null);
                 ((ClipContextExtension) clipContext).sable$setDoNotProject(true);
                 final BlockHitResult result = this.level.clip(clipContext);
 
@@ -303,7 +321,7 @@ public abstract class ParticleMixin implements ParticleExtension {
 
                     final Vector3d nmtv = mtv.normalize(new Vector3d());
 
-                    Vector3dc upDirection = OrientedBoundingBox3d.UNIT_Y;
+                    Vector3dc upDirection = OrientedBoundingBox3d.UP;
                     if (this instanceof final ParticleSubLevelKickable kickable) {
                         upDirection = kickable.sable$getUpDirection();
                     }

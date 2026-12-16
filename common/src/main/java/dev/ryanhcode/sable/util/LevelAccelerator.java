@@ -5,14 +5,16 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.level.ChunkResult;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
@@ -28,6 +30,7 @@ public class LevelAccelerator implements BlockGetter {
     private final Level level;
     private long cachedChunkPos = 0L;
     private LevelChunk cachedChunkObj = null;
+    private EmptyLevelChunk emptyChunkObj = null;
     private final int minBuildHeight;
     private final int minSection;
     private final int maxBuildHeight;
@@ -79,6 +82,13 @@ public class LevelAccelerator implements BlockGetter {
             return Blocks.AIR.defaultBlockState();
         }
 
+        // Chunks that are not resident (see grabChunkFast) are represented by an EmptyLevelChunk,
+        // whose sections are not backed by real storage. Treat them as air instead of poking at
+        // null sections.
+        if (chunk.isEmpty()) {
+            return Blocks.AIR.defaultBlockState();
+        }
+
         final LevelChunkSection section = chunk.getSection((pos.getY() >> 4) - this.minSection);
         return section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
     }
@@ -123,13 +133,34 @@ public class LevelAccelerator implements BlockGetter {
         final ChunkHolder holder = ((ServerChunkCacheAccessor) this.level.getChunkSource()).invokeGetVisibleChunkIfPresent(pos);
 
         if (holder != null) {
-            final LevelChunk res = holder.getFullChunkFuture().getNow(ChunkResult.error("No chunk at position")).orElse(null);
+            final LevelChunk res = holder.getFullChunkFuture()
+                    .getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK)
+                    .left()
+                    .orElse(null);
 
             if (res != null)
                 return res;
         }
 
-        return this.level.getChunk(chunkX, chunkZ);
+        // Never fall back to a blocking Level#getChunk here. On the server thread that call parks in
+        // BlockableEventLoop#managedBlock until the chunk future completes, and a chunk whose
+        // generation was aborted (a Sable plot chunk handed to the vanilla generator, or a chunk
+        // pipeline rewritten by another mod) never completes, which hangs the entire server. Physics
+        // and voxel-state queries treat non-resident chunks as air, exactly like chunks outside the
+        // loaded area.
+        return this.emptyChunk();
+    }
+
+    private LevelChunk emptyChunk() {
+        if (this.emptyChunkObj == null) {
+            this.emptyChunkObj = new EmptyLevelChunk(
+                    this.level,
+                    new ChunkPos(0, 0),
+                    this.level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS)
+            );
+        }
+
+        return this.emptyChunkObj;
     }
 
     public boolean isOutsideBuildHeight(final Vec3i pos) {

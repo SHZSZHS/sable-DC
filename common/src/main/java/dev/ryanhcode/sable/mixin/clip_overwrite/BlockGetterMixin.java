@@ -8,6 +8,7 @@ import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
+import dev.ryanhcode.sable.mixinhelper.clip_overwrite.ClipContextUtil;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public interface BlockGetterMixin {
 
         if (!(this instanceof final Level level) || (clipContext instanceof final ClipContextExtension extension && extension.sable$doNotProject())) {
             // If the level cannot have sublevels, use the original method
-            return originalClip(self, clipContext);
+            return ClipContextUtil.originalClip(self, clipContext);
         }
 
         final SubLevel ignoredSubLevel = clipContext instanceof final ClipContextExtension extension ?
@@ -71,7 +72,7 @@ public interface BlockGetterMixin {
             }
 
             final Vector3dc from = pose.transformPosition(JOMLConversion.toJOML(clipContext.getFrom()));
-            clipContext = new ClipContext(JOMLConversion.toMojang(from), clipContext.getTo(), clipContext.block, clipContext.fluid, clipContext.collisionContext);
+            clipContext = ClipContextUtil.copy(clipContext, JOMLConversion.toMojang(from), clipContext.getTo());
         }
 
         final SubLevel toSubLevel = helper.getContaining(level, clipContext.getTo());
@@ -83,7 +84,7 @@ public interface BlockGetterMixin {
             }
 
             final Vector3dc to = pose.transformPosition(JOMLConversion.toJOML(clipContext.getTo()));
-            clipContext = new ClipContext(clipContext.getFrom(), JOMLConversion.toMojang(to), clipContext.block, clipContext.fluid, clipContext.collisionContext);
+            clipContext = ClipContextUtil.copy(clipContext, clipContext.getFrom(), JOMLConversion.toMojang(to));
         }
 
         BlockHitResult minResult;
@@ -93,7 +94,7 @@ public interface BlockGetterMixin {
             final Vec3 diff = clipContext.getFrom().subtract(clipContext.getTo());
             minResult = BlockHitResult.miss(clipContext.getTo(), Direction.getNearest(diff.x, diff.y, diff.z), BlockPos.containing(clipContext.getTo()));
         } else {
-            minResult = originalClip(self, clipContext);
+            minResult = ClipContextUtil.originalClip(self, clipContext);
             minDistance = minResult.getLocation().distanceTo(clipContext.getFrom());
         }
 
@@ -120,8 +121,8 @@ public interface BlockGetterMixin {
                 continue; // we projected the ray inward, but the start is not in the plot. something is weird.
 
 
-            final ClipContext subClipContext = new ClipContext(JOMLConversion.toMojang(from), JOMLConversion.toMojang(to), clipContext.block, clipContext.fluid, clipContext.collisionContext);
-            final BlockHitResult subResult = originalClip(subLevel.getLevel(), subClipContext);
+            final ClipContext subClipContext = ClipContextUtil.copy(clipContext, JOMLConversion.toMojang(from), JOMLConversion.toMojang(to));
+            final BlockHitResult subResult = ClipContextUtil.originalClip(subLevel.getLevel(), subClipContext);
             final double distance = subResult.getLocation().distanceTo(subClipContext.getFrom());
 
             if ((distance < minDistance || minResult.getType() == HitResult.Type.MISS) && subResult.getType() != HitResult.Type.MISS) {
@@ -133,25 +134,54 @@ public interface BlockGetterMixin {
         return minResult;
     }
 
-    @Unique
-    private static @NotNull BlockHitResult originalClip(final BlockGetter level, final ClipContext clipContext) {
-        return BlockGetter.traverseBlocks(clipContext.getFrom(), clipContext.getTo(), clipContext, (clipContextx, blockPos) -> {
-            final BlockState blockState = level.getBlockState(blockPos);
-            final FluidState fluidState = level.getFluidState(blockPos);
-            final Vec3 vec3 = clipContextx.getFrom();
-            final Vec3 vec32 = clipContextx.getTo();
-            final VoxelShape voxelShape = clipContextx.getBlockShape(blockState, level, blockPos);
-            final BlockHitResult blockHitResult = level.clipWithInteractionOverride(vec3, vec32, blockPos, voxelShape, blockState);
-            final VoxelShape voxelShape2 = clipContextx.getFluidShape(fluidState, level, blockPos);
-            final BlockHitResult blockHitResult2 = voxelShape2.clip(vec3, vec32, blockPos);
-            final double d = blockHitResult == null ? Double.MAX_VALUE : clipContextx.getFrom().distanceToSqr(blockHitResult.getLocation());
-            final double e = blockHitResult2 == null ? Double.MAX_VALUE : clipContextx.getFrom().distanceToSqr(blockHitResult2.getLocation());
-            return d <= e ? blockHitResult : blockHitResult2;
-        }, clipContextx -> {
-            final Vec3 vec3 = clipContextx.getFrom().subtract(clipContextx.getTo());
-            return BlockHitResult.miss(clipContextx.getTo(), Direction.getNearest(vec3.x, vec3.y, vec3.z), BlockPos.containing(clipContextx.getTo()));
-        });
-    }
+    /**
+     * Mods that select a sub-shape of a block from the player's eye position (wrench-style
+     * connection selection, for example) build their ray in world space while the block
+     * position is a plot-space coordinate. Clipping that world-space ray against the
+     * plot-space shape never produces a hit, so those mods fall back to their "no side
+     * selected" behavior and can no longer toggle or disconnect anything.
+     * <p>
+     * Project the ray into the block's frame before clipping and return the hit in the
+     * caller's frame, keeping the distances callers compute against their own ray valid.
+     * Sable's own sub-level traversal already passes plot-space rays, so it is left alone.
+     *
+     * @author RyanH; Forge 1.20.1 port compatibility
+     * @reason Projects per-block shape raycasts into the containing sub-level's plot frame
+     */
+    @Overwrite
+    default BlockHitResult clipWithInteractionOverride(final Vec3 startVec, final Vec3 endVec, final BlockPos pos, final VoxelShape shape, final BlockState state) {
+        final BlockGetter self = (BlockGetter) this;
 
+        if (!(self instanceof final Level level)) {
+            return ClipContextUtil.originalClipWithInteractionOverride(self, startVec, endVec, pos, shape, state);
+        }
+
+        final SubLevel subLevel = Sable.HELPER.getContaining(level, pos);
+
+        // Detect whether the ray is already in the plot frame instead of whether the world-ray
+        // start happens to be inside the block bounds. Sable's own sub-level traversal builds
+        // plot-space rays (inverse-transformed eye position), whose start is normally well
+        // outside the (often single-block) plot bounds; those must not be projected a second time.
+        // A world-space ray starts in ordinary world chunks, which map to no plot at all.
+        if (subLevel == null || Sable.HELPER.getContaining(level, BlockPos.containing(startVec)) == subLevel) {
+            return ClipContextUtil.originalClipWithInteractionOverride(self, startVec, endVec, pos, shape, state);
+        }
+
+        Pose3dc pose = subLevel.logicalPose();
+
+        if (level instanceof final LevelPoseProviderExtension extension) {
+            pose = extension.sable$getPose(subLevel);
+        }
+
+        final BlockHitResult localHit = ClipContextUtil.originalClipWithInteractionOverride(self,
+                pose.transformPositionInverse(startVec), pose.transformPositionInverse(endVec), pos, shape, state);
+
+        if (localHit == null) {
+            return null;
+        }
+
+        return new BlockHitResult(pose.transformPosition(localHit.getLocation()),
+                localHit.getDirection(), localHit.getBlockPos(), localHit.isInside());
+    }
 
 }

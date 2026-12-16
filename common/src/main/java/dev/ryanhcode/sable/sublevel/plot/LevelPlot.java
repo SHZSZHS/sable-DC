@@ -15,6 +15,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -426,6 +429,35 @@ public abstract class LevelPlot {
             if (reactionWheel != null && this.subLevel instanceof final ServerSubLevel serverSubLevel)
                 serverSubLevel.getReactionWheelManager().wheelChanged(pos, reactionWheel, false);
         }
+
+        
+    }
+
+    /**
+     * Plot chunks live far away from the players standing on the sub-level, so the vanilla chunk
+     * tracking (and therefore the vanilla block update packets) never reach them. Broadcast the
+     * change to every player that is currently tracking this sub-level so edits made on a physics
+     * structure actually stick on the client.
+     */
+    private void sable$syncBlockChangeToTrackingPlayers(final BlockPos pos) {
+        if (!(this.subLevel instanceof final ServerSubLevel serverSubLevel)) {
+            return;
+        }
+        if (!(this.subLevel.getLevel() instanceof final ServerLevel serverLevel)) {
+            return;
+        }
+        final Collection<java.util.UUID> tracking = serverSubLevel.getTrackingPlayers();
+        if (tracking.isEmpty()) {
+            return;
+        }
+        final BlockState state = serverLevel.getBlockState(pos);
+        final ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(pos, state);
+        for (final java.util.UUID uuid : tracking) {
+            final ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(uuid);
+            if (player != null) {
+                player.connection.send(packet);
+            }
+        }
     }
 
     /**
@@ -443,3 +475,5 @@ public abstract class LevelPlot {
         return this.blockEntityReactionWheels.entrySet();
     }
 }
+
+
