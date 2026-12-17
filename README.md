@@ -1,4 +1,4 @@
-## The Simulated Project for 1.20.1 Forge
+## Sable for 1.20.1 Forge
 
 This repository contains an unofficial 1.20.1 Forge adaptation of
 [Sable](https://github.com/ryanhcode/sable).
@@ -39,21 +39,6 @@ The download links below are for the upstream 1.21.1 release, not this port.
 
 Sable is an incredibly intrusive mod. It makes extensive use of mixins, and is prone to extensive compatibility issues
 with other mods.
-
-### Developers
-
-For adding optional, and simple compatibility to a mod to function alongside Sable,
-view [Sable Companion](https://github.com/ryanhcode/sable-companion).
-
-View the [Sable Developer Wiki](https://github.com/ryanhcode/sable/wiki) for documentation and guides.
-
-Join sable zone for development discussion: https://discord.gg/pnkzu2dtVA
-
-# Building Rust Natives
-
-1. Install Docker from https://www.docker.com/get-started/ or from your relevant package manager
-2. Run `gradlew sable_rapier:buildImages` (only has to be done once)
-3. Run `gradlew sable_rapier:buildRustNatives`
 
 ### Thanks
 
