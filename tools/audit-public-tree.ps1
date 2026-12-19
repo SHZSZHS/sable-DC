@@ -43,10 +43,23 @@ foreach ($relative in $relativeFiles) {
 $allowedBinaryFiles = @(
     'sable_rapier/src/main/resources/natives/sable_rapier/sable_rapier_binaries.zip.l4z'
 )
+$allowedBinaryPathPatterns = @(
+    '^libs/maven/.+\.jar$',
+    '^libs/offline-maven/.+\.(jar|zip)$'
+)
 $binaryExtensions = @('.jar', '.zip', '.l4z', '.dll', '.so', '.dylib', '.exe', '.class', '.7z', '.rar', '.gz')
 foreach ($file in $files) {
     $relative = $file.FullName.Substring($repositoryPath.Length + 1).Replace('\', '/')
-    if ($file.Extension.ToLowerInvariant() -in $binaryExtensions -and $relative -notin $allowedBinaryFiles) {
+    $allowedBinary = $relative -in $allowedBinaryFiles
+    if (-not $allowedBinary) {
+        foreach ($pattern in $allowedBinaryPathPatterns) {
+            if ($relative -match $pattern) {
+                $allowedBinary = $true
+                break
+            }
+        }
+    }
+    if ($file.Extension.ToLowerInvariant() -in $binaryExtensions -and -not $allowedBinary) {
         $errors.Add("Unexpected binary or third-party archive: $relative")
     }
 }

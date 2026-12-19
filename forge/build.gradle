@@ -1033,17 +1033,95 @@ tasks.register('validationJar', Jar) {
 }
 
 repositories {
-    // Local machine: NFRT artifacts that maven.neoforged.net would normally provide.
-    mavenLocal()
-    mavenCentral()
-    maven { url = 'https://maven.blamejared.com' }
-    maven { url = 'https://maven.createmod.net' }
-    maven { url = 'https://maven.ithundxr.dev/mirror' }
-    maven { url = 'https://maven.ryanhcode.dev/releases' }
+    // Third-party artifacts that otherwise come from fragile or unreachable
+    // repositories are committed in libs/maven and libs/offline-maven.
+    // Keep these repositories first so local copies are always preferred.
     maven {
+        name = 'LocalOfflineMaven'
+        url = uri(rootProject.file('libs/offline-maven'))
+    }
+    maven {
+        name = 'LocalLibsMaven'
+        url = uri(rootProject.file('libs/maven'))
+    }
+    mavenCentral()
+    maven {
+        name = 'Forge'
+        url = 'https://maven.minecraftforge.net'
+        content {
+            includeGroup 'net.minecraftforge'
+            includeGroup 'cpw.mods'
+            includeGroup 'net.minecraft'
+        }
+    }
+    maven {
+        name = 'ParchmentMC'
+        url = 'https://maven.parchmentmc.org'
+        content {
+            includeGroup 'org.parchmentmc.data'
+        }
+    }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'foundry.veil'
+            includeGroup 'gg.moonflower'
+        }
+    }
+    maven {
+        name = 'CreateMod'
+        url = 'https://maven.createmod.net'
+        content {
+            includeGroup 'com.simibubi.create'
+            includeGroup 'com.tterrag.registrate'
+            includeGroup 'dev.engine-room.flywheel'
+            includeGroup 'net.createmod.ponder'
+        }
+    }
+    maven {
+        name = 'IthundxrMirror'
+        url = 'https://maven.ithundxr.dev/mirror'
+        content {
+            includeGroup 'com.tterrag.registrate'
+            includeGroup 'gg.moonflower'
+        }
+    }
+    maven {
+        name = 'RyanHCode'
+        url = 'https://maven.ryanhcode.dev/releases'
+        content {
+            includeGroupByRegex 'dev\\.ryanhcode.*'
+        }
+    }
+    maven {
+        name = 'SquidDev'
         url = 'https://maven.squiddev.cc'
         content {
             includeGroup 'cc.tweaked'
+        }
+    }
+}
+
+// ModDevGradle registers its own maven.neoforged.net repository. Redirect all
+// such repositories (and any user-level init-script BMCLAPI rewrite) to the
+// vendored Maven layout. A content-filtered BMCLAPI repository remains as a
+// last resort for artifacts not covered by libs/offline-maven.
+allprojects {
+    repositories.configureEach { repo ->
+        if (repo instanceof MavenArtifactRepository && repo.name != 'NeoForgedMirrorFallback') {
+            def repoUrl = repo.url == null ? '' : repo.url.toString()
+            if (repoUrl.contains('bmclapi2.bangbang93.com') || repoUrl.contains('maven.neoforged.net')) {
+                repo.url = uri(rootProject.file('libs/offline-maven'))
+            }
+        }
+    }
+    repositories.maven {
+        name = 'NeoForgedMirrorFallback'
+        url = uri('https://bmclapi2.bangbang93.com/maven/')
+        content {
+            includeGroup 'de.oceanlabs.mcp'
+            includeGroupByRegex 'net\\.neoforged.*'
         }
     }
 }
@@ -1071,15 +1149,27 @@ dependencies {
     modImplementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
         transitive = false
     }
-    modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
-    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}")
-    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
-    modRuntimeOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
-    modImplementation("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
+    modImplementation("com.tterrag.registrate:Registrate:${registrate_version}") {
+        transitive = false
+    }
+    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}") {
+        transitive = false
+    }
+    modCompileOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}") {
+        transitive = false
+    }
+    modRuntimeOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}") {
+        transitive = false
+    }
+    modImplementation("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}") {
+        transitive = false
+    }
 
     // Optional compatibility compile surface only. CC:Tweaked is neither
     // embedded in Sable nor declared as a mandatory runtime dependency.
-    compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}")
+    compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}") {
+        transitive = false
+    }
 
     implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.5.3'))
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.3'))
@@ -1087,6 +1177,40 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+configurations {
+    // NeoFormRuntime needs these artifacts in its artifact manifest. They are
+    // not ordinary Java dependencies (the MCP configuration is a ZIP and the
+    // installer/merge tools are classifier-only Forge tooling), so they do not
+    // appear in ModDevGradle's default manifest; add them explicitly.
+    neoFormRuntimeArtifacts {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    // Keep this in its own configuration: Gradle would otherwise
+    // conflict-resolve installertools 1.2.0 to 1.3.2, but the Forge toolchain
+    // manifest references both versions separately.
+    neoFormRuntimeInstallertools120 {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+dependencies {
+    neoFormRuntimeArtifacts 'de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip'
+    neoFormRuntimeArtifacts 'net.minecraftforge:installertools:1.3.2:fatjar@jar'
+    neoFormRuntimeArtifacts 'net.minecraftforge:mergetool:1.1.7:api@jar'
+    neoFormRuntimeArtifacts 'net.minecraftforge:ForgeAutoRenamingTool:1.0.2:all@jar'
+    neoFormRuntimeArtifacts 'org.jetbrains:annotations:24.0.1@jar'
+    neoFormRuntimeInstallertools120 'net.minecraftforge:installertools:1.2.0:fatjar@jar'
+}
+
+afterEvaluate {
+    tasks.named('createMinecraftArtifacts') {
+        addArtifactsToManifest(configurations.neoFormRuntimeArtifacts)
+        addArtifactsToManifest(configurations.neoFormRuntimeInstallertools120)
+    }
 }
 
 test {

@@ -161,3 +161,9 @@ runs/
 macos/*.dmg
 
 **/.intentionally-empty-file.o
+
+# Vendored Maven dependencies are part of the build input and must be committed
+# even though generic archives are ignored above.
+!/libs/maven/**/*.jar
+!/libs/offline-maven/**/*.jar
+!/libs/offline-maven/**/*.zip

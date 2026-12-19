@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>gg.moonflower</groupId>
+  <artifactId>molang-compiler</artifactId>
+  <version>3.1.1.19</version>
+  <packaging>jar</packaging>
+</project>

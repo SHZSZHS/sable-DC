@@ -1,0 +1,215 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "net.neoforged",
+    "module": "neoform-runtime",
+    "version": "1.0.40",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "neoform-runtime-1.0.40.jar",
+          "url": "neoform-runtime-1.0.40.jar",
+          "size": 280046,
+          "sha512": "baf2c777c4f72740be8717a3b27412ee0be059ca01a8224ae91a2724ca71ebb352c597da0c9f733e92f3b13af7c3926ba0ddccf81727230c83d2b0660c04ccaf",
+          "sha256": "ad662800d64a82df907d1927b25baba61d627a35fb8386bf702c6cf5424ad1a8",
+          "sha1": "147b5aba4e70391ccd97d56f7db5cf93346e008a",
+          "md5": "1ff3cb9e6b2dda1f84acec7fd2034f9f"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "info.picocli",
+          "module": "picocli",
+          "version": {
+            "requires": "4.7.6"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.10.1"
+          }
+        },
+        {
+          "group": "org.eclipse.jdt",
+          "module": "ecj",
+          "version": {
+            "requires": "3.42.0"
+          }
+        },
+        {
+          "group": "net.fabricmc",
+          "module": "fabric-loom-native",
+          "version": {
+            "requires": "0.2.1"
+          }
+        },
+        {
+          "group": "net.neoforged",
+          "module": "srgutils",
+          "version": {
+            "requires": "1.0.10"
+          }
+        },
+        {
+          "group": "net.neoforged.installertools",
+          "module": "problems-api",
+          "version": {
+            "requires": "3.0.3"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "neoform-runtime-1.0.40.jar",
+          "url": "neoform-runtime-1.0.40.jar",
+          "size": 280046,
+          "sha512": "baf2c777c4f72740be8717a3b27412ee0be059ca01a8224ae91a2724ca71ebb352c597da0c9f733e92f3b13af7c3926ba0ddccf81727230c83d2b0660c04ccaf",
+          "sha256": "ad662800d64a82df907d1927b25baba61d627a35fb8386bf702c6cf5424ad1a8",
+          "sha1": "147b5aba4e70391ccd97d56f7db5cf93346e008a",
+          "md5": "1ff3cb9e6b2dda1f84acec7fd2034f9f"
+        }
+      ]
+    },
+    {
+      "name": "shadowRuntimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "shadowed",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "neoform-runtime-1.0.40-all.jar",
+          "url": "neoform-runtime-1.0.40-all.jar",
+          "size": 4455652,
+          "sha512": "dee6fae19a18698db898e34d46167b5f00e80fab09f3a7f8ea9fbe517128e4aa15f1d86495b467fec82c218a6bc4548f28b9aad32767b8d2edcac9c12ed5adf9",
+          "sha256": "c70f9c78cd58d3c803e7ba60f461ad849c132da58e5d9194742b6af6b7f38ec8",
+          "sha1": "0afa5b3e2b30d022cad5b1480d13b979f4d3d935",
+          "md5": "325d6aa6364f2a84873efe8bc1089a4d"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "neoform-runtime-1.0.40-sources.jar",
+          "url": "neoform-runtime-1.0.40-sources.jar",
+          "size": 118223,
+          "sha512": "c8d986ed46443ead0cbc0caecc0c7faffde711d31947eda2e8c2c03fd78ca008bd600eb600792652c09d38d8cd9ffcbe306f4a63f6fa440ffd3ab0ef0a3aead3",
+          "sha256": "03865ee0446e16896dd9d68dae2033e3f24b65b61298bce832ef23f696539577",
+          "sha1": "a1dbcaed01fc657c58f4d21fae2238f449192d0e",
+          "md5": "1819bb7bd53cccf9d43baa8fcd6d0562"
+        }
+      ]
+    },
+    {
+      "name": "changelog",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.docstype": "changelog"
+      },
+      "files": [
+        {
+          "name": "neoform-runtime-1.0.40-changelog.txt",
+          "url": "neoform-runtime-1.0.40-changelog.txt",
+          "size": 16652,
+          "sha512": "5ea293fef2796cbfcee9d99fb9f1bee198077d6800730925ebae382cddd9a04874da808b71bc03a11d82d97c53ed881156b11e1461c13d2b37ee36c74cb0a531",
+          "sha256": "09cda4e53e8f3842a9c34c424277bb8c5198f25b2bebb33c1bcfc8848bf38632",
+          "sha1": "66b590f95a6307b2ac28ef20220e1216449f7a59",
+          "md5": "90532c79b219c33bcda7c0ab6a31f617"
+        }
+      ]
+    },
+    {
+      "name": "externalTools",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "io.codechicken",
+          "module": "DiffPatch",
+          "version": {
+            "requires": "2.0.0.36"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "DiffPatch",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "all"
+            }
+          }
+        },
+        {
+          "group": "net.neoforged.jst",
+          "module": "jst-cli-bundle",
+          "version": {
+            "requires": "1.0.74"
+          }
+        },
+        {
+          "group": "net.minecraftforge",
+          "module": "mergetool",
+          "version": {
+            "requires": "1.1.7"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "mergetool",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "fatjar"
+            }
+          }
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "net.neoforged",
+          "name": "neoform-runtime-external-tools",
+          "version": "1.0.40"
+        }
+      ]
+    }
+  ]
+}
