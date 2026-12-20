@@ -19,7 +19,6 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
-import dev.ryanhcode.sable.util.SableDistUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Position;
 import net.minecraft.core.SectionPos;
@@ -31,6 +30,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniondc;
@@ -121,50 +122,57 @@ public class ActiveSableCompanion implements SableCompanion {
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final int chunkX, final int chunkZ) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), chunkX, chunkZ);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, chunkX, chunkZ);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final ChunkPos chunkPos) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), chunkPos.x, chunkPos.z);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, chunkPos);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final Position pos) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), Mth.floor(pos.x()) >> SectionPos.SECTION_BITS, Mth.floor(pos.z()) >> SectionPos.SECTION_BITS);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, pos);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final Vector3dc pos) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), Mth.floor(pos.x()) >> SectionPos.SECTION_BITS, Mth.floor(pos.z()) >> SectionPos.SECTION_BITS);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, pos);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final SectionPos pos) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), pos.x(), pos.z());
+        return ActiveSableCompanionClientAccess.getContainingClient(this, pos);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final Vec3i pos) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), pos.getX() >> SectionPos.SECTION_BITS, pos.getZ() >> SectionPos.SECTION_BITS);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, pos);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final double blockX, final double blockZ) {
-        return (ClientSubLevel) this.getContaining(SableDistUtil.getClientLevel(), Mth.floor(blockX) >> SectionPos.SECTION_BITS, Mth.floor(blockZ) >> SectionPos.SECTION_BITS);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, blockX, blockZ);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final Entity entity) {
-        final ChunkPos chunkPos = entity.chunkPosition();
-        return (ClientSubLevel) this.getContaining(entity.level(), chunkPos.x, chunkPos.z);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, entity);
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public @Nullable ClientSubLevel getContainingClient(final BlockEntity blockEntity) {
-        final BlockPos pos = blockEntity.getBlockPos();
-        return (ClientSubLevel) this.getContaining(blockEntity.getLevel(), pos.getX() >> SectionPos.SECTION_BITS, pos.getZ() >> SectionPos.SECTION_BITS);
+        return ActiveSableCompanionClientAccess.getContainingClient(this, blockEntity);
     }
 
     @Override
@@ -467,23 +475,7 @@ public class ActiveSableCompanion implements SableCompanion {
 
     @Override
     public @NotNull Vec3 getEyePositionInterpolated(final Entity entity, final float partialTicks) {
-        final SubLevel trackingSubLevel = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
-
-        if (trackingSubLevel instanceof final ClientSubLevel clientSubLevel) {
-            final Vector3d startPos = new Vector3d(entity.xo, entity.yo + entity.getEyeHeight(), entity.zo);
-            final Vector3d endPos = new Vector3d(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
-
-            final Pose3dc renderPose = clientSubLevel.renderPose(partialTicks);
-            clientSubLevel.lastPose().transformPositionInverse(startPos);
-            clientSubLevel.logicalPose().transformPositionInverse(endPos);
-
-            startPos.lerp(endPos, partialTicks);
-            renderPose.transformPosition(startPos);
-
-            return new Vec3(startPos.x, startPos.y, startPos.z);
-        } else {
-            return entity.getEyePosition(partialTicks);
-        }
+        return ActiveSableCompanionClientAccess.getEyePositionInterpolated(this, entity, partialTicks);
     }
 
     @Override
@@ -494,6 +486,6 @@ public class ActiveSableCompanion implements SableCompanion {
 
     @Override
     public Level getClientLevel() {
-        throw new UnsupportedOperationException("Should not be called");
+        return ActiveSableCompanionClientAccess.getClientLevel();
     }
 }

@@ -2,7 +2,6 @@ package dev.ryanhcode.sable.mixin.plot;
 
 import dev.ryanhcode.sable.ActiveSableCompanion;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.sound.SoundDiagnostics;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.network.protocol.Packet;
@@ -60,7 +59,10 @@ public class PlayerListMixin {
             }
         }
 
-        if (!SoundDiagnostics.looksLikePlotSpace(x, z)) {
+        // Keep this check local to the mixin: SoundDiagnostics also exposes a client-only
+        // signature, so referencing that class from a common-side mixin loads ClientLevel
+        // on a dedicated server.
+        if (!(Math.abs(x) > 1.0e6 || Math.abs(z) > 1.0e6)) {
             return;
         }
 
