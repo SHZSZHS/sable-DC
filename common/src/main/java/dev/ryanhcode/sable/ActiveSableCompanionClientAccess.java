@@ -9,7 +9,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -30,10 +29,6 @@ final class ActiveSableCompanionClientAccess {
     private ActiveSableCompanionClientAccess() {
     }
 
-    static Level getClientLevel() {
-        return SableDistUtil.getClientLevel();
-    }
-
     static @Nullable ClientSubLevel getContainingClient(final ActiveSableCompanion companion, final int chunkX, final int chunkZ) {
         return (ClientSubLevel) companion.getContaining(SableDistUtil.getClientLevel(), chunkX, chunkZ);
     }
@@ -51,7 +46,7 @@ final class ActiveSableCompanionClientAccess {
     }
 
     static @Nullable ClientSubLevel getContainingClient(final ActiveSableCompanion companion, final SectionPos pos) {
-        return getContainingClient(companion, pos.x(), pos.z());
+        return (ClientSubLevel) companion.getContaining(SableDistUtil.getClientLevel(), pos.x(), pos.z());
     }
 
     static @Nullable ClientSubLevel getContainingClient(final ActiveSableCompanion companion, final Vec3i pos) {
@@ -64,12 +59,12 @@ final class ActiveSableCompanionClientAccess {
 
     static @Nullable ClientSubLevel getContainingClient(final ActiveSableCompanion companion, final Entity entity) {
         final ChunkPos chunkPos = entity.chunkPosition();
-        return getContainingClient(companion, chunkPos.x, chunkPos.z);
+        return (ClientSubLevel) companion.getContaining(entity.level(), chunkPos.x, chunkPos.z);
     }
 
     static @Nullable ClientSubLevel getContainingClient(final ActiveSableCompanion companion, final BlockEntity blockEntity) {
         final BlockPos pos = blockEntity.getBlockPos();
-        return getContainingClient(companion, pos.getX() >> SectionPos.SECTION_BITS, pos.getZ() >> SectionPos.SECTION_BITS);
+        return (ClientSubLevel) companion.getContaining(blockEntity.getLevel(), pos.getX() >> SectionPos.SECTION_BITS, pos.getZ() >> SectionPos.SECTION_BITS);
     }
 
     static @NotNull Vec3 getEyePositionInterpolated(final ActiveSableCompanion companion, final Entity entity, final float partialTicks) {

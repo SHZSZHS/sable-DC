@@ -486,6 +486,6 @@ public class ActiveSableCompanion implements SableCompanion {
 
     @Override
     public Level getClientLevel() {
-        return ActiveSableCompanionClientAccess.getClientLevel();
+        throw new UnsupportedOperationException("Should not be called");
     }
 }
