@@ -26,6 +26,7 @@
     "block_outline_render.LevelRendererMixin",
     "camera_rotation.CameraMixin",
     "compatibility.legendarysurvivaloverhaul.LegendarySurvivalOverhaulWorldUtilMixin",
+    "compatibility.sophisticatedbackpacks.BackpackLayerRendererMixin",
     "compatibility.veil.PostProcessingManagerMixin",
     "compatibility.veil.VeilDeferredRendererMixin",
     "dynamic_directional_shading.ChunkRenderRebuildTaskMixin",

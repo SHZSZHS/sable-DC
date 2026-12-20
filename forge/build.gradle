@@ -75,6 +75,7 @@ sourceSets {
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/compatibility/flywheel'
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/flywheel'
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/veil'
+            srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/sophisticatedbackpacks'
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/mixinhelper/compatibility/flywheel'
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/mixinterface/compatibility/flywheel'
             srcDir 'src/main/java/dev/ryanhcode/sable/neoforge/physics/callback'
@@ -98,6 +99,7 @@ sourceSets {
                         || path.contains('/neoforge/compatibility/flywheel/')
                         || path.contains('/neoforge/mixin/compatibility/flywheel/')
                         || path.contains('/neoforge/mixin/compatibility/veil/')
+                        || path.contains('/neoforge/mixin/compatibility/sophisticatedbackpacks/')
                         || path.contains('/neoforge/mixin/diagnostic/')
                         || path.contains('/neoforge/mixinhelper/compatibility/flywheel/')
                         || path.contains('/neoforge/mixinterface/compatibility/flywheel/')
@@ -1170,6 +1172,11 @@ dependencies {
     compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}") {
         transitive = false
     }
+
+    // Optional compatibility target for the backpack-renderer crash guard. This
+    // is compile-time only; the jar is not shipped inside Sable. The local
+    // DeceasedCraft install supplies the matching runtime mod.
+    compileOnly files('../libs/maven/sophisticatedbackpacks-1.20.1-3.24.67.2109.jar')
 
     implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.5.3'))
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.3'))
