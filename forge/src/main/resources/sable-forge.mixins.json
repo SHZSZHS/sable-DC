@@ -21,6 +21,12 @@
     "compatibility.storagedrawers.WorldUtilsMixin"
   ],
   "client": [
+    "admitted.av150.aim.Frame",
+    "admitted.av150.aim.Tick",
+    "admitted.av150.view.CameraAccess",
+    "admitted.av150.view.ViewHook",
+    "admitted.av150.guard.Picker",
+    "admitted.av150.guard.Crosshair",
     "admitted.ForgeLevelRendererAccessor",
     "admitted.GlobalSubLevelBlockEntityMixin",
     "block_outline_render.LevelRendererMixin",
