@@ -134,6 +134,58 @@ public class ServerLevelPlot extends LevelPlot {
         } while (this.lightEngine.hasLightWork());
 
         this.contraptions.removeIf(contraption -> !contraption.sable$isValid());
+        this.tickRandomSections();
+    }
+
+    // Plot chunks bypass the vanilla ticket loop. Run only its random section pass:
+    // weather, spawning and biome sampling belong to the host world.
+    private void tickRandomSections() {
+        final ServerSubLevel ship = this.getSubLevel();
+        if (ship.isRemoved() || ship.getTrackingPlayers().isEmpty()) return;
+        final ServerLevel level = ship.getLevel();
+        final int speed = level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING);
+        if (speed <= 0) return;
+
+        // Tree growth can add holders while a tick is in progress.
+        for (final PlotChunkHolder holder : List.copyOf(this.getLoadedChunks())) {
+            if (ship.isRemoved()) return;
+            if (this.getChunkHolder(this.toLocal(holder.getPos())) != holder) continue;
+            final LevelChunk chunk = holder.getChunk();
+            final int x = chunk.getPos().getMinBlockX();
+            final int z = chunk.getPos().getMinBlockZ();
+            final LevelChunkSection[] sections = chunk.getSections();
+            for (int i = 0; i < sections.length; ++i) {
+                final LevelChunkSection section = sections[i];
+                if (!section.isRandomlyTicking()) continue;
+                final int y = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+                for (int sample = 0; sample < speed; ++sample) {
+                    final BlockPos pos = level.getBlockRandomPos(x, y, z, 15);
+                    final BlockState state = section.getBlockState(pos.getX() - x, pos.getY() - y, pos.getZ() - z);
+                    if (state.isRandomlyTicking()) {
+                        // Forge saplings and crops check isAreaLoaded(pos, 1) before growing.
+                        // Supply only missing in-plot neighbours at a planting boundary.
+                        if (state.getBlock() instanceof net.minecraft.world.level.block.SaplingBlock
+                                || state.getBlock() instanceof net.minecraft.world.level.block.CropBlock) {
+                            this.ensureGrowthNeighbours(pos);
+                        }
+                        state.randomTick(level, pos, level.random);
+                    }
+                    final var fluid = state.getFluidState();
+                    if (fluid.isRandomlyTicking()) fluid.randomTick(level, pos, level.random);
+                }
+            }
+        }
+    }
+
+    private void ensureGrowthNeighbours(final BlockPos pos) {
+        for (int x = (pos.getX() - 1) >> 4; x <= (pos.getX() + 1) >> 4; ++x) {
+            for (int z = (pos.getZ() - 1) >> 4; z <= (pos.getZ() + 1) >> 4; ++z) {
+                final ChunkPos neighbour = new ChunkPos(x, z);
+                if (this.contains(neighbour) && this.getChunkHolder(this.toLocal(neighbour)) == null) {
+                    this.newEmptyChunk(neighbour);
+                }
+            }
+        }
     }
 
     /**
