@@ -6,6 +6,11 @@
   "minVersion": "0.8",
   "mixinextras": { "minVersion": "0.5.0" },
   "mixins": [
+    "admitted.av150.boiler.Arm",
+    "admitted.av150.boiler.Pump",
+    "admitted.av150.boiler.Port",
+    "admitted.av150.transfer.BreakTrace",
+    "admitted.av150.transfer.SourceTrace",
     "admitted.CreateFlywheelBlockEntityMixin",
     "admitted.EntityRemovalAccessor",
     "compatibility.create.airflow.AirCurrentMixin",

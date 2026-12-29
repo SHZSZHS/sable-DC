@@ -642,6 +642,7 @@ tasks.matching { it.name == 'reobfJar' }.configureEach {
 }
 
 tasks.named('compileJava') {
+    source fileTree('src/port/java/dev/ryanhcode/sable/neoforge/mixin/admitted/av150') { include '**/*.java' }
     // The selective mixin filter changes membership inside a shared common source
     // root; a full javac pass prevents Gradle from pruning unchanged admitted
     // mixin classes during an incremental compile.
@@ -805,6 +806,7 @@ tasks.named('sourcesJar') {
         include 'dev/ryanhcode/sable/neoforge/mixin/compatibility/create/kinetic_refresh/KineticBlockMixin.java'
         include 'dev/ryanhcode/sable/neoforge/compatibility/mts/**'
         include 'dev/ryanhcode/sable/neoforge/mixin/compatibility/mts/**'
+        include 'dev/ryanhcode/sable/neoforge/mixin/admitted/av150/**'
     }
     from('src/main/java') {
         include 'dev/ryanhcode/sable/neoforge/mixin/compatibility/veil/**'

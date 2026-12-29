@@ -347,7 +347,7 @@ public class SubLevelAssemblyHelper {
         final LevelAccelerator resultingAccelerator = new LevelAccelerator(resultingLevel);
         final BlockState airState = Blocks.AIR.defaultBlockState();
 
-        final List<BlockState> states = new ArrayList<>();
+        final Map<BlockPos, BlockState> states = new HashMap<>();
 
         BlockPos firstBlock = null;
         Vector2i chunkBoundsMin = null;
@@ -381,100 +381,107 @@ public class SubLevelAssemblyHelper {
             }
         }
 
-        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, true);
-        for (final BlockPos block : blocks) {
-            final BlockState state = accelerator.getBlockState(block);
-            final BlockPos newPos = transform.apply(block);
+        try (var hooks = SableAssemblyPlatform.INSTANCE.hooks(level, transform, blocks)) {
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, true);
+            for (final BlockPos block : hooks.place(blocks)) {
+                final BlockState state = accelerator.getBlockState(block);
+                final BlockPos newPos = transform.apply(block);
 
-            try {
-                final BlockState subLevelState = transform.apply(state);
+                try {
+                    final BlockState subLevelState = transform.apply(state);
 
-                if (state.getBlock() instanceof final BlockSubLevelAssemblyListener listener) {
-                    listener.beforeMove(level, resultingLevel, state, block, newPos);
-                }
-
-                final BlockEntity blockEntity = level.getBlockEntity(block);
-
-                CompoundTag tag = null;
-
-                if (blockEntity != null) {
-                    tag = blockEntity.saveWithFullMetadata();
-
-                    tag.putInt("x", newPos.getX());
-                    tag.putInt("y", newPos.getY());
-                    tag.putInt("z", newPos.getZ());
-                }
-
-                if (state.is(SableTags.SILENT_ASSEMBLY_REMOVAL)) {
-                    level.removeBlockEntity(block);
-                } else {
-                    // This is the "correct" way to remove a block from the world, but many mods do not implement
-                    // Clearable correctly. The above tag exists to allow this issue to be "fixed" on a case-by-case
-                    // basis without updating a mod's code
-                    //
-                    // A real solution is to implement Clearable on all block entities that can be cleared in the
-                    // same way as Vanilla MC. See SetBlockCommand
-                    if (blockEntity instanceof final RandomizableContainerBlockEntity container) {
-                        container.setLootTable(null, 0L);
+                    if (state.getBlock() instanceof final BlockSubLevelAssemblyListener listener) {
+                        listener.beforeMove(level, resultingLevel, state, block, newPos);
                     }
-                    Clearable.tryClear(blockEntity);
+
+                    final BlockEntity blockEntity = level.getBlockEntity(block);
+
+                    CompoundTag tag = null;
+
+                    if (blockEntity != null) {
+                        tag = blockEntity.saveWithFullMetadata();
+
+                        tag.putInt("x", newPos.getX());
+                        tag.putInt("y", newPos.getY());
+                        tag.putInt("z", newPos.getZ());
+                    }
+
+                    if (state.is(SableTags.SILENT_ASSEMBLY_REMOVAL)) {
+                        level.removeBlockEntity(block);
+                    } else {
+                        // This is the "correct" way to remove a block from the world, but many mods do not implement
+                        // Clearable correctly. The above tag exists to allow this issue to be "fixed" on a case-by-case
+                        // basis without updating a mod's code
+                        //
+                        // A real solution is to implement Clearable on all block entities that can be cleared in the
+                        // same way as Vanilla MC. See SetBlockCommand
+                        if (blockEntity instanceof final RandomizableContainerBlockEntity container) {
+                            container.setLootTable(null, 0L);
+                        }
+                        Clearable.tryClear(blockEntity);
+                    }
+
+                    final LevelChunk chunk = resultingAccelerator.getChunk(SectionPos.blockToSectionCoord(newPos.getX()), SectionPos.blockToSectionCoord(newPos.getZ()));
+
+                    chunk.setBlockState(newPos, subLevelState, true);
+                    states.put(block.immutable(), subLevelState);
+
+                    final BlockEntity newBlockEntity = resultingLevel.getBlockEntity(newPos);
+
+                    if (newBlockEntity != null && tag != null) {
+                        hooks.load(newBlockEntity, tag);
+                    }
+
+                    if (state.getBlock() instanceof final BlockSubLevelAssemblyListener listener) {
+                        listener.afterMove(level, resultingLevel, state, block, newPos);
+                    }
+
+                    level.onBlockStateChange(newPos, airState, state);
+                } catch (final Exception e) {
+                    Sable.LOGGER.error("Failed to move block {} at {} to {}", state, block, newPos, e);
+                }
+            }
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, false);
+
+
+            for (final BlockPos untransformed : hooks.notifyOrder(blocks)) {
+                final BlockPos pos = transform.apply(untransformed);
+
+                try {
+                    final LevelChunk levelchunk = resultingAccelerator.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+                    final BlockState subLevelState = states.get(untransformed);
+                    if (subLevelState == null) continue;
+                    hooks.notifyBlock(() -> SubLevelAssemblyHelper.markAndNotifyBlock(resultingLevel, pos, levelchunk, airState, subLevelState, 3, 512));
+                } catch (final Exception e) {
+                    Sable.LOGGER.error("Failed to mark & notify block {} (untransformed = {})", pos, untransformed, e);
                 }
 
-                final LevelChunk chunk = resultingAccelerator.getChunk(SectionPos.blockToSectionCoord(newPos.getX()), SectionPos.blockToSectionCoord(newPos.getZ()));
 
-                chunk.setBlockState(newPos, subLevelState, true);
-                states.add(subLevelState);
+            }
 
-                final BlockEntity newBlockEntity = resultingLevel.getBlockEntity(newPos);
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, true);
+            // destroy all the old blocks
+            for (final BlockPos block : hooks.remove(blocks)) {
+                if (!states.containsKey(block)) continue;
+                try {
+                    final LevelChunk chunk = accelerator.getChunk(SectionPos.blockToSectionCoord(block.getX()),
+                            SectionPos.blockToSectionCoord(block.getZ()));
 
-                if (newBlockEntity != null && tag != null) {
-                    newBlockEntity.load(tag);
+                    level.onBlockStateChange(block, chunk.getBlockState(block), airState);
+                    chunk.setBlockState(block, airState, true);
+                } catch (final Exception e) {
+                    Sable.LOGGER.error("Failed to destroy old block during assembly {}", block, e);
                 }
-
-                if (state.getBlock() instanceof final BlockSubLevelAssemblyListener listener) {
-                    listener.afterMove(level, resultingLevel, state, block, newPos);
-                }
-
-                level.onBlockStateChange(newPos, airState, state);
-            } catch (final Exception e) {
-                Sable.LOGGER.error("Failed to move block {} at {} to {}", state, block, newPos, e);
             }
-        }
-        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, false);
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, false);
 
-        int i = 0;
-        for (final BlockPos untransformed : blocks) {
-            final BlockPos pos = transform.apply(untransformed);
-
-            try {
-                final LevelChunk levelchunk = resultingAccelerator.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
-                final BlockState subLevelState = states.get(i);
-                SubLevelAssemblyHelper.markAndNotifyBlock(resultingLevel, pos, levelchunk, airState, subLevelState, 3, 512);
-            } catch (final Exception e) {
-                Sable.LOGGER.error("Failed to mark & notify block {} (untransformed = {})", pos, untransformed, e);
+            for (final BlockPos block : blocks) {
+                final BlockState subLevelState = airState;
+                resultingLevel.sendBlockUpdated(block, Blocks.STONE.defaultBlockState(), subLevelState, 3);
             }
-
-            i++;
-        }
-
-        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, true);
-        // destroy all the old blocks
-        for (final BlockPos block : blocks) {
-            try {
-                final LevelChunk chunk = accelerator.getChunk(SectionPos.blockToSectionCoord(block.getX()),
-                        SectionPos.blockToSectionCoord(block.getZ()));
-
-                level.onBlockStateChange(block, chunk.getBlockState(block), airState);
-                chunk.setBlockState(block, airState, true);
-            } catch (final Exception e) {
-                Sable.LOGGER.error("Failed to destroy old block during assembly {}", block, e);
-            }
-        }
-        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, false);
-
-        for (final BlockPos block : blocks) {
-            final BlockState subLevelState = airState;
-            resultingLevel.sendBlockUpdated(block, Blocks.STONE.defaultBlockState(), subLevelState, 3);
+            hooks.finish();
+        } finally {
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(resultingLevel, false);
         }
     }
 
