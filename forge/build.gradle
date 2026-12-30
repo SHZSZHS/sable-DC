@@ -1036,17 +1036,67 @@ tasks.register('validationJar', Jar) {
     from sourceSets.validation.output
 }
 
+// EventBus requests 10.0.+. Use Forge 47.4.0's own version without
+// downloading Maven version listings from each repository.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        def dep = details.requested
+        if (dep.group == 'cpw.mods' && dep.name == 'modlauncher' && dep.version == '10.0.+') {
+            details.useVersion '10.0.9'
+        }
+    }
+}
+
 repositories {
     // Third-party artifacts that otherwise come from fragile or unreachable
     // repositories are committed in libs/maven and libs/offline-maven.
-    // Keep these repositories first so local copies are always preferred.
-    maven {
-        name = 'LocalOfflineMaven'
-        url = uri(rootProject.file('libs/offline-maven'))
-    }
-    maven {
-        name = 'LocalLibsMaven'
-        url = uri(rootProject.file('libs/maven'))
+    // ModDev also registers remote repositories. Resolve every variant of
+    // these pinned modules (including classified JARs) from the local layouts.
+    exclusiveContent {
+        forRepositories(
+            maven {
+                name = 'LocalOfflineMaven'
+                url = uri(rootProject.file('libs/offline-maven'))
+            },
+            maven {
+                name = 'LocalLibsMaven'
+                url = uri(rootProject.file('libs/maven'))
+            }
+        )
+        filter {
+            includeModule 'cpw.mods', 'bootstraplauncher'
+            includeModule 'cpw.mods', 'modlauncher'
+            includeModule 'net.minecraftforge', 'srgutils'
+            includeModule 'net.minecraftforge', 'fmlcore'
+            includeModule 'net.minecraftforge', 'fmlloader'
+            includeModule 'net.minecraftforge', 'fmlearlydisplay'
+            includeModule 'net.minecraftforge', 'javafmllanguage'
+            includeModule 'net.minecraftforge', 'lowcodelanguage'
+            includeModule 'net.minecraftforge', 'mclanguage'
+            includeModule 'net.minecraftforge', 'JarJarFileSystems'
+            includeModule 'net.minecraftforge', 'JarJarMetadata'
+            includeModule 'net.minecraftforge', 'JarJarSelector'
+            includeModule 'net.minecraftforge', 'mergetool'
+            includeModule 'net.minecraftforge', 'installertools'
+            includeModule 'net.minecraftforge', 'ForgeAutoRenamingTool'
+            includeModule 'net.minecraftforge', 'forgeflower'
+            includeModule 'de.oceanlabs.mcp', 'mcp_config'
+            includeModule 'io.codechicken', 'DiffPatch'
+            includeModule 'net.neoforged.jst', 'jst-cli-bundle'
+            includeModule 'net.neoforged', 'neoform-runtime'
+            includeModule 'net.neoforged', 'DevLaunch'
+            includeModule 'net.neoforged', 'minecraft-dependencies'
+            includeVersion 'org.jetbrains', 'annotations', '24.0.1'
+            includeVersion 'org.spongepowered', 'mixin', '0.8.5'
+            includeGroup 'org.parchmentmc.data'
+            includeGroup 'cc.tweaked'
+            includeGroup 'com.simibubi.create'
+            includeGroup 'com.tterrag.registrate'
+            includeGroup 'dev.engine-room.flywheel'
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'foundry.veil'
+            includeGroup 'gg.moonflower'
+        }
     }
     mavenCentral()
     maven {
@@ -1211,6 +1261,7 @@ dependencies {
     neoFormRuntimeArtifacts 'net.minecraftforge:installertools:1.3.2:fatjar@jar'
     neoFormRuntimeArtifacts 'net.minecraftforge:mergetool:1.1.7:api@jar'
     neoFormRuntimeArtifacts 'net.minecraftforge:ForgeAutoRenamingTool:1.0.2:all@jar'
+    neoFormRuntimeArtifacts 'net.minecraftforge:forgeflower:2.0.629.0@jar'
     neoFormRuntimeArtifacts 'org.jetbrains:annotations:24.0.1@jar'
     neoFormRuntimeInstallertools120 'net.minecraftforge:installertools:1.2.0:fatjar@jar'
 }

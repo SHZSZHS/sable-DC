@@ -26,6 +26,18 @@ repository.
 If the build is launched from a plain source archive rather than a Git checkout,
 the public-tree audit no longer treats the missing `.git` directory as an error.
 
+Extract the entire archive before building. Keep `libs/maven` and
+`libs/offline-maven` in place. They supply mod dependencies and pinned build
+inputs including MCPConfig, InstallerTools, ForgeAutoRenamingTool, and all
+three MergeTool artifacts (ordinary, API and fat JAR). See [build tool
+sources and licenses](../libs/README.md).
+
+Use a JDK 17 installation and a network connection on the first build.
+Gradle still downloads plugins, Forge, Minecraft files and other dependencies.
+To keep Gradle caches on the project drive, optionally run
+`$env:GRADLE_USER_HOME = Join-Path (Split-Path $PWD -Parent) '.gradle-cache'`
+in PowerShell before starting the build. Reuse that location for offline builds.
+
 Available options:
 
 ```text

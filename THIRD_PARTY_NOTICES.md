@@ -48,4 +48,4 @@ This file records components distributed inside the Sable Forge 1.20.1 port arti
 
 ## Build-time and external runtime dependencies
 
-Minecraft, Forge, Create, Flywheel, Ponder, Veil, Gradle distributions and other Maven dependencies are not copied into the source or runtime delivery package. They are resolved from their official distribution or Maven locations under their own terms. Only the explicitly listed runtime libraries are nested in the produced mod JAR.
+The source tree includes [local Maven inputs](libs/README.md), including Create, Flywheel, Ponder and Veil. The build downloads Minecraft, the Forge game distribution, Gradle and other external dependencies separately. Only the explicitly listed runtime libraries are nested in the produced mod JAR.

@@ -14,6 +14,20 @@ Requirements:
 - Veil 1.0.0.296
 - Java 17
 
+## Build this port
+
+Extract the complete source ZIP or clone the repository. From the root in Windows
+PowerShell, run `.\build.cmd release`. The installable file is
+`dist/sable-forge-1.20.1-2.0.6.jar`. See [Building](docs/BUILDING.md) for details.
+
+Use JDK 17 for the mod. NeoFormRuntime also needs a JDK 21 toolchain.
+Gradle can provision it via Foojay. If that service is unavailable, install
+both JDKs locally and point `JAVA_HOME` at JDK 17.
+
+Keep both Maven directories under `libs/`. The first build needs internet access
+for Gradle, plugins, Minecraft, Forge and remaining Maven dependencies.
+No custom Gradle init script or pre-existing dependency cache is required.
+
 The download links below are for the upstream 1.21.1 release, not this port.
 
 ## Upstream README
